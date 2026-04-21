@@ -1,0 +1,35 @@
+# Render Blueprint — auto-configures the ZCC platform when deployed via render.com
+# Docs: https://render.com/docs/blueprint-spec
+
+services:
+  - type: web
+    name: zcc-platform
+    runtime: python
+    plan: free  # Upgrade to "starter" ($7/mo) to get persistent disk for SQLite
+    buildCommand: "pip install -r requirements.txt"
+    startCommand: "gunicorn run:app --bind 0.0.0.0:$PORT --workers 2 --timeout 60 --access-logfile -"
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: ZCC_SECRET_KEY
+        generateValue: true    # Render creates a strong random value on first deploy
+      - key: ZCC_HTTPS
+        value: "1"
+      - key: ZCC_DEBUG
+        value: "0"
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+      # Override these in the Render dashboard BEFORE first deploy
+      - key: ZCC_ADMIN_PASSWORD
+        sync: false  # Prompt me in the dashboard, don't commit a default
+      - key: ZCC_OPERATOR_PASSWORD
+        sync: false
+
+    # ⚠️ The Free plan has NO persistent disk — SQLite resets on every deploy.
+    # To keep data, upgrade to Starter and uncomment the disk block below:
+    #
+    # disk:
+    #   name: zcc-data
+    #   mountPath: /data
+    #   sizeGB: 1
+    # Then add env var: ZCC_DB_PATH=/data/zcc.db
